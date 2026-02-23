@@ -1,0 +1,6 @@
+fastapi==0.116.1
+uvicorn[standard]==0.35.0
+psycopg[binary]==3.2.9
+redis==5.2.1
+rq==2.4.1
+python-multipart==0.0.20

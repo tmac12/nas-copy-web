@@ -1,0 +1,930 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NAS Copy Tool</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #f2f6f9;
+        --panel: #ffffffcc;
+        --text: #10223a;
+        --muted: #5d6f84;
+        --line: #d7e2ea;
+        --primary: #006f99;
+        --primary-2: #00a6a6;
+        --danger: #bb2d3b;
+        --ok: #157347;
+        --shadow: 0 10px 30px rgba(16, 34, 58, 0.08);
+        --radius: 14px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        color: var(--text);
+        background:
+          radial-gradient(circle at 8% 8%, #d8ecff 0%, transparent 26%),
+          radial-gradient(circle at 94% 92%, #d7fff4 0%, transparent 24%),
+          linear-gradient(180deg, #f8fbfe 0%, #eef3f7 100%);
+        font-family: "Manrope", "Segoe UI", sans-serif;
+        min-height: 100vh;
+      }
+
+      .app {
+        max-width: 1460px;
+        margin: 0 auto;
+        padding: 22px;
+        animation: enter 0.45s ease-out;
+      }
+
+      @keyframes enter {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      .top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 18px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 1.5rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+
+      .subtitle {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1.2fr 2.1fr 1.3fr;
+        gap: 16px;
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(6px);
+      }
+
+      .panel-head {
+        padding: 14px 14px 10px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .panel-title {
+        margin: 0;
+        font-size: 0.95rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #38526d;
+      }
+
+      .panel-body {
+        padding: 14px;
+      }
+
+      .field {
+        display: grid;
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+
+      label {
+        font-size: 0.8rem;
+        color: #3d5670;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      input, select, button {
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        font: inherit;
+      }
+
+      input, select {
+        height: 38px;
+        padding: 0 11px;
+        background: #fff;
+        color: var(--text);
+      }
+
+      button {
+        height: 38px;
+        padding: 0 12px;
+        cursor: pointer;
+        font-weight: 700;
+        color: #0d3558;
+        background: #fff;
+      }
+
+      button:hover {
+        border-color: #acc4d6;
+      }
+
+      button.primary {
+        color: #fff;
+        border: 0;
+        background: linear-gradient(90deg, var(--primary), var(--primary-2));
+      }
+
+      button.primary:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .row {
+        display: flex;
+        gap: 8px;
+      }
+
+      .row > * {
+        flex: 1;
+      }
+
+      .source-note {
+        font-size: 0.85rem;
+        color: var(--muted);
+        margin-top: 6px;
+      }
+
+      .path-box {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 10px;
+        background: #fbfdff;
+      }
+
+      .crumbs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .crumb {
+        border: 0;
+        height: 28px;
+        padding: 0 10px;
+        border-radius: 999px;
+        background: #e8f1f8;
+        color: #144368;
+        font-size: 0.84rem;
+      }
+
+      .crumb.active {
+        background: #cfe8fb;
+        font-weight: 800;
+      }
+
+      .quick {
+        display: flex;
+        gap: 6px;
+        margin-top: 8px;
+      }
+
+      .quick button {
+        flex: 1;
+        height: 30px;
+        font-size: 0.82rem;
+        border-radius: 8px;
+      }
+
+      .tools {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+
+      .table-wrap {
+        max-height: 62vh;
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: #fff;
+      }
+
+      th, td {
+        text-align: left;
+        padding: 10px;
+        border-bottom: 1px solid #edf2f6;
+        font-size: 0.93rem;
+      }
+
+      th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #f8fbfe;
+        color: #35516c;
+        font-size: 0.8rem;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      tr:hover td {
+        background: #f8fbff;
+      }
+
+      .name-btn {
+        border: 0;
+        background: transparent;
+        padding: 0;
+        height: auto;
+        color: #0d4f7a;
+        font-weight: 700;
+        text-align: left;
+      }
+
+      .icon {
+        display: inline-block;
+        width: 18px;
+      }
+
+      .mono {
+        font-family: "JetBrains Mono", monospace;
+      }
+
+      .muted {
+        color: var(--muted);
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 999px;
+        padding: 3px 9px;
+        font-size: 0.76rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+      }
+
+      .queued { background: #e8eff6; color: #35506c; }
+      .running { background: #d8f3ff; color: #005377; }
+      .done { background: #dbf5e6; color: #1f6d45; }
+      .failed { background: #ffe1e5; color: #8b2030; }
+
+      .list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        max-height: 36vh;
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #fff;
+      }
+
+      .list li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        border-bottom: 1px solid #edf2f6;
+        padding: 9px 10px;
+      }
+
+      .list li:last-child {
+        border-bottom: 0;
+      }
+
+      .list .path {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 260px;
+      }
+
+      .remove {
+        border: 0;
+        color: var(--danger);
+        background: transparent;
+        font-size: 0.82rem;
+        height: auto;
+        padding: 0;
+      }
+
+      .summary {
+        border: 1px dashed #bed3e2;
+        border-radius: 12px;
+        padding: 10px;
+        background: #fafdff;
+        font-size: 0.87rem;
+      }
+
+      .progress {
+        margin-top: 10px;
+        height: 12px;
+        border-radius: 999px;
+        background: #e6eef4;
+        overflow: hidden;
+      }
+
+      .progress > div {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #0386bb, #01a6a6);
+        transition: width 0.25s ease;
+      }
+
+      .log {
+        margin-top: 10px;
+        padding: 10px;
+        border-radius: 12px;
+        background: #0f2237;
+        color: #d8e8f8;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 0.78rem;
+        min-height: 64px;
+        max-height: 130px;
+        overflow: auto;
+        white-space: pre-wrap;
+      }
+
+      .sticky-action {
+        position: sticky;
+        bottom: 0;
+        margin-top: 12px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #fff;
+        padding: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      @media (max-width: 1180px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+
+        .table-wrap {
+          max-height: 44vh;
+        }
+
+        .list .path {
+          max-width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <div class="top">
+        <div>
+          <h1>NAS Copy Tool</h1>
+          <p class="subtitle">Sfoglia i file del server, seleziona cosa copiare e invia il job sul NAS.</p>
+        </div>
+        <span id="jobBadge" class="badge queued">Nessun job attivo</span>
+      </div>
+
+      <div class="grid">
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Sorgente</h2>
+          </div>
+          <div class="panel-body">
+            <div class="field">
+              <label for="source">Root consentita</label>
+              <select id="source"></select>
+              <div id="sourceRoot" class="source-note mono"></div>
+            </div>
+
+            <div class="field">
+              <label>Percorso corrente</label>
+              <div class="path-box">
+                <div id="crumbs" class="crumbs"></div>
+                <div class="quick">
+                  <button id="btnUp" type="button">Su di un livello</button>
+                  <button id="btnRoot" type="button">Vai alla root</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="pathInput">Path manuale</label>
+              <div class="row">
+                <input id="pathInput" value="/" class="mono" />
+                <button id="goPath" type="button">Apri</button>
+              </div>
+            </div>
+
+            <div class="summary">
+              <div><strong>Destinazione finale:</strong></div>
+              <div id="destPreview" class="mono">/mnt/nas/multimedia/2026/2026-gita</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Esplora File</h2>
+            <div class="muted" id="resultsMeta">0 elementi</div>
+          </div>
+          <div class="panel-body">
+            <div class="tools">
+              <input id="search" placeholder="Cerca per nome (es. gita)" />
+              <input id="ext" placeholder=".mp4,.mkv" class="mono" />
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:34px;"><input id="selectAll" type="checkbox" /></th>
+                    <th>Nome</th>
+                    <th style="width:80px;">Tipo</th>
+                    <th style="width:130px;">Dimensione</th>
+                    <th style="width:180px;">Modifica</th>
+                  </tr>
+                </thead>
+                <tbody id="files"></tbody>
+              </table>
+            </div>
+
+            <div class="sticky-action">
+              <div class="muted"><span id="selectedCount">0</span> elementi selezionati</div>
+              <div class="row" style="max-width: 280px; width: 100%;">
+                <button id="refresh" type="button">Aggiorna</button>
+                <button id="clearSel" type="button">Svuota</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Carrello e Job</h2>
+          </div>
+          <div class="panel-body">
+            <div class="field">
+              <label for="year">Anno</label>
+              <input id="year" value="2026" class="mono" />
+            </div>
+
+            <div class="field">
+              <label for="project">Nome progetto</label>
+              <input id="project" value="2026-gita" class="mono" />
+            </div>
+
+            <div class="field">
+              <label>File selezionati</label>
+              <ul id="selectionList" class="list"></ul>
+            </div>
+
+            <div class="row">
+              <button id="copy" class="primary" type="button">Avvia Copia</button>
+              <button id="removeDone" type="button">Pulisci log</button>
+            </div>
+
+            <div style="margin-top: 10px; display: flex; justify-content: space-between; align-items: center;">
+              <span id="statusText" class="muted">In attesa</span>
+              <span id="progressText" class="mono muted">0%</span>
+            </div>
+            <div class="progress"><div id="progressBar"></div></div>
+            <div id="log" class="log">Nessun log disponibile.</div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script>
+      const sourceEl = document.getElementById("source");
+      const sourceRootEl = document.getElementById("sourceRoot");
+      const crumbsEl = document.getElementById("crumbs");
+      const pathInputEl = document.getElementById("pathInput");
+      const searchEl = document.getElementById("search");
+      const extEl = document.getElementById("ext");
+      const filesEl = document.getElementById("files");
+      const selectAllEl = document.getElementById("selectAll");
+      const selectedCountEl = document.getElementById("selectedCount");
+      const selectionListEl = document.getElementById("selectionList");
+      const yearEl = document.getElementById("year");
+      const projectEl = document.getElementById("project");
+      const destPreviewEl = document.getElementById("destPreview");
+      const resultsMetaEl = document.getElementById("resultsMeta");
+      const statusTextEl = document.getElementById("statusText");
+      const progressTextEl = document.getElementById("progressText");
+      const progressBarEl = document.getElementById("progressBar");
+      const logEl = document.getElementById("log");
+      const jobBadgeEl = document.getElementById("jobBadge");
+      const copyBtn = document.getElementById("copy");
+
+      const sourceRoots = {};
+      const selected = new Map();
+      let currentPath = "/";
+      let currentItems = [];
+      let pollTimer = null;
+      let projectEdited = false;
+      let suppressProjectInput = false;
+      let lastSelectedPath = null;
+
+      async function api(path, opts = {}) {
+        const res = await fetch(path, opts);
+        if (!res.ok) {
+          const txt = await res.text();
+          throw new Error(txt || `HTTP ${res.status}`);
+        }
+        return res.json();
+      }
+
+      function humanBytes(size) {
+        if (size == null) return "-";
+        const units = ["B", "KB", "MB", "GB", "TB"];
+        let value = size;
+        let i = 0;
+        while (value >= 1024 && i < units.length - 1) {
+          value /= 1024;
+          i += 1;
+        }
+        return `${value.toFixed(1)} ${units[i]}`;
+      }
+
+      function normalizePath(path) {
+        if (!path || path === "") return "/";
+        let p = path.trim();
+        if (!p.startsWith("/")) p = `/${p}`;
+        p = p.replace(/\/+/g, "/");
+        if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1);
+        return p;
+      }
+
+      function parentPath(path) {
+        const p = normalizePath(path);
+        if (p === "/") return "/";
+        const parts = p.split("/").filter(Boolean);
+        parts.pop();
+        return parts.length ? `/${parts.join("/")}` : "/";
+      }
+
+      function renderBreadcrumb(path) {
+        crumbsEl.innerHTML = "";
+        const parts = normalizePath(path).split("/").filter(Boolean);
+        const all = [{ label: "root", path: "/" }];
+        parts.forEach((part, idx) => {
+          const target = `/${parts.slice(0, idx + 1).join("/")}`;
+          all.push({ label: part, path: target });
+        });
+
+        all.forEach((node, idx) => {
+          const btn = document.createElement("button");
+          btn.className = `crumb${idx === all.length - 1 ? " active" : ""}`;
+          btn.textContent = node.label;
+          btn.type = "button";
+          btn.onclick = () => {
+            pathInputEl.value = node.path;
+            loadFiles(node.path);
+          };
+          crumbsEl.appendChild(btn);
+        });
+      }
+
+      function updateDestinationPreview() {
+        const year = yearEl.value.trim() || "YYYY";
+        const project = projectEl.value.trim() || "project-name";
+        destPreviewEl.textContent = `/mnt/nas/multimedia/${year}/${project}`;
+      }
+
+      function sanitizeProjectName(name) {
+        const safe = (name || "")
+          .trim()
+          .replace(/\.[^/.]+$/, "")
+          .replace(/[^A-Za-z0-9._-]+/g, "-")
+          .replace(/-+/g, "-")
+          .replace(/^[-._]+|[-._]+$/g, "");
+        return safe || "project-name";
+      }
+
+      function setProjectValue(value) {
+        suppressProjectInput = true;
+        projectEl.value = value;
+        suppressProjectInput = false;
+        updateDestinationPreview();
+      }
+
+      function updateProjectDefaultFromSelection() {
+        if (projectEdited) return;
+        if (selected.size === 0) return;
+
+        let item = null;
+        if (lastSelectedPath && selected.has(lastSelectedPath)) {
+          item = selected.get(lastSelectedPath);
+        } else {
+          item = Array.from(selected.values())[selected.size - 1];
+        }
+        if (!item) return;
+
+        setProjectValue(sanitizeProjectName(item.name));
+      }
+
+      function renderSelection() {
+        selectionListEl.innerHTML = "";
+        const values = Array.from(selected.values());
+
+        if (values.length === 0) {
+          const li = document.createElement("li");
+          li.innerHTML = `<span class="muted">Nessun elemento selezionato.</span>`;
+          selectionListEl.appendChild(li);
+        } else {
+          values.forEach((item) => {
+            const li = document.createElement("li");
+            li.innerHTML = `
+              <span class="path mono" title="${item.path}">${item.path}</span>
+              <button class="remove" type="button">Rimuovi</button>
+            `;
+            li.querySelector("button").onclick = () => {
+              selected.delete(item.path);
+              if (lastSelectedPath === item.path) {
+                const keys = Array.from(selected.keys());
+                lastSelectedPath = keys.length ? keys[keys.length - 1] : null;
+              }
+              renderSelection();
+              renderTableSelectionState();
+            };
+            selectionListEl.appendChild(li);
+          });
+        }
+
+        selectedCountEl.textContent = String(values.length);
+        copyBtn.disabled = values.length === 0;
+        updateProjectDefaultFromSelection();
+      }
+
+      function renderTableSelectionState() {
+        for (const row of filesEl.querySelectorAll("tr[data-path]")) {
+          const path = row.dataset.path;
+          const cb = row.querySelector("input[type='checkbox']");
+          if (cb) cb.checked = selected.has(path);
+        }
+
+        const selectable = currentItems;
+        const allSelected = selectable.length > 0 && selectable.every((i) => selected.has(i.path));
+        selectAllEl.checked = allSelected;
+      }
+
+      async function loadSources() {
+        const items = await api("/sources");
+        sourceEl.innerHTML = "";
+
+        items.forEach((s) => {
+          const opt = document.createElement("option");
+          opt.value = s.id;
+          opt.textContent = `${s.label} (${s.id})`;
+          sourceEl.appendChild(opt);
+        });
+
+        Object.keys(sourceRoots).forEach((k) => delete sourceRoots[k]);
+        items.forEach((s) => {
+          sourceRoots[s.id] = "(root configurata sul server)";
+        });
+
+        sourceRootEl.textContent = sourceRoots[sourceEl.value] || "";
+      }
+
+      function makeFileRow(item) {
+        const tr = document.createElement("tr");
+        tr.dataset.path = item.path;
+
+        const cbTd = document.createElement("td");
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = selected.has(item.path);
+        cb.onchange = () => {
+          if (cb.checked) {
+            selected.set(item.path, item);
+            lastSelectedPath = item.path;
+          } else {
+            selected.delete(item.path);
+            if (lastSelectedPath === item.path) {
+              const keys = Array.from(selected.keys());
+              lastSelectedPath = keys.length ? keys[keys.length - 1] : null;
+            }
+          }
+          renderSelection();
+          renderTableSelectionState();
+        };
+        cbTd.appendChild(cb);
+
+        const nameTd = document.createElement("td");
+        if (item.type === "dir") {
+          const btn = document.createElement("button");
+          btn.className = "name-btn";
+          btn.type = "button";
+          btn.innerHTML = `${item.name}`;
+          btn.onclick = () => {
+            pathInputEl.value = item.path;
+            loadFiles(item.path);
+          };
+          nameTd.appendChild(btn);
+        } else {
+          nameTd.innerHTML = `${item.name}`;
+        }
+
+        const typeTd = document.createElement("td");
+        typeTd.textContent = item.type;
+
+        const sizeTd = document.createElement("td");
+        sizeTd.className = "mono";
+        sizeTd.textContent = humanBytes(item.size);
+
+        const mtimeTd = document.createElement("td");
+        mtimeTd.textContent = item.mtime ? new Date(item.mtime).toLocaleString() : "-";
+
+        tr.append(cbTd, nameTd, typeTd, sizeTd, mtimeTd);
+        return tr;
+      }
+
+      async function loadFiles(path = currentPath) {
+        const targetPath = normalizePath(path);
+        currentPath = targetPath;
+        pathInputEl.value = targetPath;
+        renderBreadcrumb(targetPath);
+
+        const params = new URLSearchParams({
+          source_id: sourceEl.value,
+          path: targetPath,
+          q: searchEl.value || "",
+          ext: extEl.value || "",
+          limit: "500",
+          offset: "0",
+        });
+
+        try {
+          const data = await api(`/files?${params.toString()}`);
+          currentItems = data.items || [];
+          filesEl.innerHTML = "";
+          currentItems.forEach((item) => filesEl.appendChild(makeFileRow(item)));
+          resultsMetaEl.textContent = `${data.total || 0} elementi`;
+          renderTableSelectionState();
+        } catch (e) {
+          filesEl.innerHTML = `<tr><td colspan="5" class="muted">Errore: ${e.message}</td></tr>`;
+          resultsMetaEl.textContent = "Errore caricamento";
+        }
+      }
+
+      async function createJob() {
+        if (selected.size === 0) {
+          alert("Seleziona almeno un elemento da copiare.");
+          return;
+        }
+
+        const payload = {
+          source_id: sourceEl.value,
+          selected_paths: Array.from(selected.keys()),
+          year: yearEl.value.trim(),
+          project_name: projectEl.value.trim(),
+        };
+
+        copyBtn.disabled = true;
+        statusTextEl.textContent = "Invio job...";
+
+        try {
+          const res = await api("/jobs/copy", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          startPolling(res.job_id);
+        } catch (e) {
+          statusTextEl.textContent = `Errore creazione job: ${e.message}`;
+          copyBtn.disabled = false;
+        }
+      }
+
+      function setJobBadge(status) {
+        const cls = status === "running" ? "running" : status === "done" ? "done" : status === "failed" ? "failed" : "queued";
+        jobBadgeEl.className = `badge ${cls}`;
+        jobBadgeEl.textContent = `Job: ${status}`;
+      }
+
+      function startPolling(jobId) {
+        if (pollTimer) clearInterval(pollTimer);
+        setJobBadge("queued");
+
+        const poll = async () => {
+          try {
+            const job = await api(`/jobs/${jobId}`);
+            const status = job.status || "queued";
+            const progress = Math.max(0, Math.min(100, Number(job.progress || 0)));
+
+            setJobBadge(status);
+            statusTextEl.textContent = `ID ${jobId} • Stato ${status}`;
+            progressTextEl.textContent = `${progress}%`;
+            progressBarEl.style.width = `${progress}%`;
+            logEl.textContent = `${job.log_tail || ""}${job.error ? `\nErrore: ${job.error}` : ""}` || "Nessun log disponibile.";
+
+            if (status === "done" || status === "failed") {
+              clearInterval(pollTimer);
+              pollTimer = null;
+              copyBtn.disabled = false;
+            }
+          } catch (e) {
+            clearInterval(pollTimer);
+            pollTimer = null;
+            statusTextEl.textContent = `Errore polling: ${e.message}`;
+            copyBtn.disabled = false;
+          }
+        };
+
+        poll();
+        pollTimer = setInterval(poll, 1800);
+      }
+
+      function clearSelection() {
+        selected.clear();
+        lastSelectedPath = null;
+        renderSelection();
+        renderTableSelectionState();
+      }
+
+      sourceEl.addEventListener("change", () => {
+        sourceRootEl.textContent = sourceRoots[sourceEl.value] || "";
+        currentPath = "/";
+        pathInputEl.value = "/";
+        clearSelection();
+        loadFiles("/");
+      });
+
+      searchEl.addEventListener("input", () => loadFiles(currentPath));
+      extEl.addEventListener("change", () => loadFiles(currentPath));
+      document.getElementById("refresh").addEventListener("click", () => loadFiles(currentPath));
+      document.getElementById("clearSel").addEventListener("click", clearSelection);
+      document.getElementById("btnUp").addEventListener("click", () => loadFiles(parentPath(currentPath)));
+      document.getElementById("btnRoot").addEventListener("click", () => loadFiles("/"));
+      document.getElementById("goPath").addEventListener("click", () => loadFiles(pathInputEl.value));
+      document.getElementById("copy").addEventListener("click", createJob);
+      document.getElementById("removeDone").addEventListener("click", () => {
+        statusTextEl.textContent = "In attesa";
+        progressTextEl.textContent = "0%";
+        progressBarEl.style.width = "0%";
+        logEl.textContent = "Nessun log disponibile.";
+        setJobBadge("queued");
+      });
+
+      selectAllEl.addEventListener("change", () => {
+        currentItems.forEach((item) => {
+          if (selectAllEl.checked) selected.set(item.path, item);
+          else selected.delete(item.path);
+        });
+        if (selectAllEl.checked && currentItems.length > 0) {
+          lastSelectedPath = currentItems[currentItems.length - 1].path;
+        } else {
+          lastSelectedPath = null;
+        }
+        renderSelection();
+        renderTableSelectionState();
+      });
+
+      yearEl.addEventListener("input", updateDestinationPreview);
+      projectEl.addEventListener("input", () => {
+        if (!suppressProjectInput) {
+          projectEdited = true;
+        }
+        updateDestinationPreview();
+      });
+
+      (async function init() {
+        try {
+          await loadSources();
+          updateDestinationPreview();
+          renderSelection();
+          await loadFiles("/");
+          copyBtn.disabled = true;
+        } catch (e) {
+          statusTextEl.textContent = `Errore inizializzazione: ${e.message}`;
+        }
+      })();
+    </script>
+  </body>
+</html>

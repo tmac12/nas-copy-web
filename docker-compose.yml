@@ -1,0 +1,50 @@
+services:
+  api:
+    build: ./api
+    environment:
+      - DB_URL=postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@db:5432/${POSTGRES_DB:-app}
+      - REDIS_URL=redis://redis:6379/0
+      - SOURCE_ROOTS=${SOURCE_ROOTS_JSON:-{"videos":"/srv/videos","import":"/srv/import"}}
+      - SOURCE_LABELS=${SOURCE_LABELS_JSON:-{"videos":"Video Archive","import":"Import"}}
+      - NAS_ROOT=${NAS_ROOT:-/mnt/nas/multimedia}
+    volumes:
+      - ${HOST_VIDEOS_PATH:-/srv/videos}:/srv/videos:ro
+      - ${HOST_IMPORT_PATH:-/srv/import}:/srv/import:ro
+      - ${HOST_NAS_PATH:-/mnt/nas}:/mnt/nas:rw
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    depends_on:
+      - db
+      - redis
+
+  worker:
+    build: ./api
+    command: ["python", "-m", "app.worker"]
+    environment:
+      - DB_URL=postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@db:5432/${POSTGRES_DB:-app}
+      - REDIS_URL=redis://redis:6379/0
+      - SOURCE_ROOTS=${SOURCE_ROOTS_JSON:-{"videos":"/srv/videos","import":"/srv/import"}}
+      - SOURCE_LABELS=${SOURCE_LABELS_JSON:-{"videos":"Video Archive","import":"Import"}}
+      - NAS_ROOT=${NAS_ROOT:-/mnt/nas/multimedia}
+    volumes:
+      - ${HOST_VIDEOS_PATH:-/srv/videos}:/srv/videos:ro
+      - ${HOST_IMPORT_PATH:-/srv/import}:/srv/import:ro
+      - ${HOST_NAS_PATH:-/mnt/nas}:/mnt/nas:rw
+    depends_on:
+      - db
+      - redis
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-app}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-app}
+      - POSTGRES_DB=${POSTGRES_DB:-app}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+
+volumes:
+  pgdata:
