@@ -41,7 +41,8 @@ cp .env.example .env
 4. Avvia:
 
 ```bash
-docker compose up --build
+docker compose pull
+docker compose up -d
 ```
 
 5. Apri [http://localhost:8080](http://localhost:8080)
@@ -83,6 +84,12 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8080
 ```
 
+Per buildare l'immagine localmente da sorgente invece di usare quella da GHCR:
+
+```bash
+docker compose up --build
+```
+
 ## GitHub readiness inclusa
 
 - `LICENSE` (MIT)
@@ -109,8 +116,8 @@ git push origin v0.1.0
 Quando il tag arriva su GitHub:
 
 - viene verificato che il commit taggato appartenga a `main`
-- viene costruita e pubblicata l'immagine Docker in `ghcr.io/<owner>/<repo>:v0.1.0`
-- viene aggiornato anche il tag `ghcr.io/<owner>/<repo>:latest`
+- viene costruita e pubblicata l'immagine Docker in `ghcr.io/tmac12/nas-copy-web:v0.1.0`
+- viene aggiornato anche il tag `ghcr.io/tmac12/nas-copy-web:latest`
 - viene creata la GitHub Release
 
 ## Struttura repository

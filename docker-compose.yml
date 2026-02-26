@@ -1,5 +1,6 @@
 services:
   api:
+    image: ghcr.io/tmac12/nas-copy-web:latest
     build: ./api
     environment:
       - DB_URL=postgresql://${POSTGRES_USER:-app}:${POSTGRES_PASSWORD:-app}@db:5432/${POSTGRES_DB:-app}
@@ -18,6 +19,7 @@ services:
       - redis
 
   worker:
+    image: ghcr.io/tmac12/nas-copy-web:latest
     build: ./api
     command: ["python", "-m", "app.worker"]
     environment:
